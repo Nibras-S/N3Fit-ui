@@ -6,6 +6,8 @@ import { FaMale, FaFemale, FaTimes, FaCamera, FaUpload, FaSyncAlt, FaCropAlt } f
 import toast from 'react-hot-toast';
 import { useAuth } from '../../auth/context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { refreshPaymentQueries } from '../../transactions/lib/paymentCache';
 import { DatePicker } from '../../../shared/components/ui/DatePicker';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ButtonSpinner } from '../../../shared/components/ui/Skeleton';
@@ -30,6 +32,7 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
     const { hasFeature } = useAuth();
     const backendUrl = process.env.REACT_APP_BACKEND_URL;
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
     // Photo state
     const [photoBlob, setPhotoBlob] = useState(null);
@@ -180,9 +183,11 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
         e.preventDefault();
         setSubmitting(true);
         try {
-            const planChanged   = formData.plan   !== originalData.plan;
-            const amountChanged = formData.amount !== originalData.amount;
-            const isRenewal     = planChanged || amountChanged;
+            const isPendingMember = originalData.paymentStatus === 'Pending';
+            const planChanged     = formData.plan   !== originalData.plan;
+            const amountChanged   = formData.amount !== originalData.amount;
+            const isRenewal       = !isPendingMember && (planChanged || amountChanged);
+            const includePlanFinancials = isRenewal || isPendingMember;
 
             // Build payload — use FormData if a new photo was selected
             let payload;
@@ -202,8 +207,10 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
                 }
                 if (isRenewal) {
                     payload.append('_isRenewal', 'true');
+                }
+                if (includePlanFinancials) {
                     payload.append('amount',   formData.amount   ? String(parseInt(formData.amount))   : '0');
-                    payload.append('discount',  formData.discount ? String(parseInt(formData.discount)) : '0');
+                    payload.append('discount', formData.discount ? String(parseInt(formData.discount)) : '0');
                     const planDays = computePlanDays(formData.plan);
                     if (planDays) payload.append('planDays', String(planDays));
                 }
@@ -222,6 +229,8 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
                 };
                 if (isRenewal) {
                     payload._isRenewal = true;
+                }
+                if (includePlanFinancials) {
                     payload.amount   = formData.amount   ? parseInt(formData.amount)   : 0;
                     payload.discount = formData.discount ? parseInt(formData.discount) : 0;
                     const planDays = computePlanDays(formData.plan);
@@ -237,6 +246,7 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
                 onClose();
                 navigate(`/members/${formData._id}/card?txn=${responseData.transaction._id}`);
             } else {
+                refreshPaymentQueries(queryClient);
                 toast.success('Member updated successfully');
                 if (onUpdate) onUpdate(payload);
                 onClose();

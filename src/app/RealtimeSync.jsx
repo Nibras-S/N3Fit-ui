@@ -43,7 +43,7 @@ export default function RealtimeSync() {
     );
 
     useGymSocket(
-        ['transaction:created', 'transaction:updated'],
+        ['transaction:created', 'transaction:updated', 'transaction:deleted'],
         () => {
             refreshPaymentQueries(queryClient);
         },
