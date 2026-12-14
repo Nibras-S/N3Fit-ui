@@ -261,6 +261,11 @@ export function AppLayout({
   const userRole = user?.role === "gymadmin" ? "Admin" : user?.role === "staff" ? "Staff" : user?.role === "superadmin" ? "Super Admin" : "Admin";
   const gymName = user?.gym?.name || "Fit";
   const gymLogo = user?.gym?.logo;
+  const [gymLogoError, setGymLogoError] = useState(false);
+  useEffect(() => {
+    setGymLogoError(false);
+  }, [gymLogo]);
+  const showGymLogo = Boolean(gymLogo && !gymLogoError);
   const bottomNavItems = (user?.role === 'superadmin'
     ? [
       { path: "/superadmin", label: "Dashboard", icon: FaBuilding },
@@ -342,9 +347,14 @@ export function AppLayout({
               : "gap-3 px-3 py-2.5 hover:bg-gray-100 dark:hover:bg-white/8"
               }`}
           >
-            {gymLogo ? (
+            {showGymLogo ? (
               <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0 ring-2 ring-gray-200 dark:ring-white/10">
-                <img src={getImageUrl(gymLogo)} alt="Gym Logo" className="w-full h-full object-cover" />
+                <img
+                  src={getImageUrl(gymLogo)}
+                  alt="Gym Logo"
+                  onError={() => setGymLogoError(true)}
+                  className="w-full h-full object-cover"
+                />
               </div>
             ) : (
               <div className="w-9 h-9 rounded-xl shrink-0 bg-zinc-900 flex items-center justify-center ring-2 ring-zinc-900/15 shadow-lg shadow-zinc-900/20">
@@ -637,9 +647,14 @@ export function AppLayout({
                 >
                   <div className="flex justify-between items-center mb-6">
                     <div className="flex items-center gap-3">
-                      {gymLogo ? (
+                      {showGymLogo ? (
                         <div className="w-8 h-8 rounded-lg overflow-hidden ring-2 ring-gray-200 dark:ring-white/10 shrink-0">
-                          <img src={getImageUrl(gymLogo)} alt="Gym Logo" className="w-full h-full object-cover" />
+                          <img
+                            src={getImageUrl(gymLogo)}
+                            alt="Gym Logo"
+                            onError={() => setGymLogoError(true)}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
                       ) : (
                         <div className="w-8 h-8 rounded-lg bg-zinc-900 flex items-center justify-center ring-2 ring-zinc-900/15 shadow-lg shadow-zinc-900/20 shrink-0">
