@@ -11,6 +11,7 @@ import { refreshPaymentQueries } from '../../transactions/lib/paymentCache';
 import { DatePicker } from '../../../shared/components/ui/DatePicker';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ButtonSpinner } from '../../../shared/components/ui/Skeleton';
+import RecordPaymentModal from './RecordPaymentModal';
 
 /**
  * Convert a stored UTC instant (e.g. "2026-04-07T18:30:00.000Z" = IST midnight
@@ -29,6 +30,7 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [settings, setSettings] = useState(null);
+    const [balanceTxn, setBalanceTxn] = useState(null);
     const { hasFeature } = useAuth();
     const backendUrl = process.env.REACT_APP_BACKEND_URL;
     const navigate = useNavigate();
@@ -260,10 +262,17 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
             const res = await api.put(`/contacts/${formData._id}`, payload, { headers });
             const responseData = res.data;
 
+            const repTxn = responseData?.replacementTransaction;
+            const hasRemainingDue = repTxn && repTxn.paymentStatus === 'Partial' && (Number(repTxn.amount) > Number(repTxn.paidAmount || 0));
+
             if (isRenewal && responseData?.transaction) {
                 toast.success('Membership renewed! Record payment below.');
                 onClose();
                 navigate(`/members/${formData._id}/card?txn=${responseData.transaction._id}`);
+            } else if (hasRemainingDue) {
+                refreshPaymentQueries(queryClient);
+                toast.success('Plan updated! Record the remaining balance below.');
+                setBalanceTxn(repTxn);
             } else {
                 refreshPaymentQueries(queryClient);
                 toast.success('Member updated successfully');
@@ -455,6 +464,11 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
                                             className="w-full pl-8 px-3 py-2 rounded-lg bg-gray-50 dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 text-gray-900 dark:text-white text-sm focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 transition-all outline-none"
                                         />
                                     </div>
+                                    {originalData?.paymentStatus === 'Paid' && Number(formData.amount || 0) > Number(originalData?.amount || 0) && (
+                                        <p className="mt-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1.5 rounded-lg">
+                                            Already paid: ₹{Number(originalData.amount || 0).toLocaleString('en-IN')} · Remaining to collect: ₹{(Number(formData.amount || 0) - Number(originalData.amount || 0)).toLocaleString('en-IN')} (you&apos;ll record Cash / UPI on the next step)
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -479,6 +493,27 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
                     </form>
                 </div>
             </div>
+
+            {balanceTxn && (
+                <RecordPaymentModal
+                    transactionId={balanceTxn._id}
+                    totalAmount={balanceTxn.amount}
+                    paidSoFar={balanceTxn.paidAmount || 0}
+                    memberName={balanceTxn.memberName || formData.name}
+                    onClose={() => {
+                        setBalanceTxn(null);
+                        refreshPaymentQueries(queryClient);
+                        if (onUpdate) onUpdate(formData);
+                        onClose();
+                    }}
+                    onPaid={() => {
+                        setBalanceTxn(null);
+                        refreshPaymentQueries(queryClient);
+                        if (onUpdate) onUpdate(formData);
+                        onClose();
+                    }}
+                />
+            )}
 
             {/* Camera Modal */}
             <AnimatePresence>
