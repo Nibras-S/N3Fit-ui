@@ -162,6 +162,22 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
         return plan.duration * 30;
     };
 
+    const getPlanPrice = (planName) => {
+        const matched = settings?.plans?.find(p => p.name === planName);
+        return matched && matched.price !== undefined && matched.price !== null
+            ? String(matched.price)
+            : null;
+    };
+
+    const handlePlanChange = (newPlanName) => {
+        const suggestedPrice = getPlanPrice(newPlanName);
+        setFormData(prev => ({
+            ...prev,
+            plan: newPlanName,
+            ...(suggestedPrice !== null ? { amount: suggestedPrice } : {}),
+        }));
+    };
+
     const getPlans = () => {
         if (settings?.plans && settings.plans.length > 0) {
             return settings.plans.filter(p => p.isActive).map(p => ({
@@ -364,7 +380,7 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
                             <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5 block">Membership Plan</label>
                             <select
                                 value={formData.plan}
-                                onChange={(e) => setFormData({ ...formData, plan: e.target.value })}
+                                onChange={(e) => handlePlanChange(e.target.value)}
                                 className="w-full px-4 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 text-gray-900 dark:text-white text-sm focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 transition-all outline-none"
                             >
                                 {plans.map(p => (

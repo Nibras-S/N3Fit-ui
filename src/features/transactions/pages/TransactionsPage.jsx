@@ -13,7 +13,7 @@ import { Avatar } from '../../../shared/components/ui/Avatar';
 // stable across renders so useMemo deps don't churn on every pending tick.
 const EMPTY = [];
 
-const STATUS_OPTS  = ['All Statuses', 'Paid', 'Partial', 'Pending'];
+const STATUS_OPTS  = ['All Statuses', 'Paid', 'Partial', 'Pending', 'Superseded'];
 const METHOD_OPTS  = ['All Methods', 'Cash', 'UPI', 'Card', 'Bank Transfer'];
 
 const DEFAULT_FILTERS = {
@@ -118,11 +118,17 @@ const TransactionsPage = () => {
 
     const statusBadge = (status) => {
         const cls = {
-            Paid:    'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400',
-            Pending: 'bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400',
-            Partial: 'bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400',
+            Paid:       'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400',
+            Pending:    'bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400',
+            Partial:    'bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400',
+            Superseded: 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400',
         };
-        const dot = { Paid: 'bg-green-500', Pending: 'bg-yellow-500', Partial: 'bg-orange-500' };
+        const dot = {
+            Paid: 'bg-green-500',
+            Pending: 'bg-yellow-500',
+            Partial: 'bg-orange-500',
+            Superseded: 'bg-red-500',
+        };
         return (
             <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full font-medium ${cls[status] || 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${dot[status] || 'bg-gray-400'}`} />
@@ -146,32 +152,34 @@ const TransactionsPage = () => {
         );
     };
 
+    const isReplaced = (row) => row.paymentStatus === 'Superseded';
+
     const columns = [
         {
             key: 'memberName', label: 'Member', sortable: true,
             render: (row) => (
-                <div className="flex items-center gap-2.5">
+                <div className={`flex items-center gap-2.5 ${isReplaced(row) ? 'opacity-60' : ''}`}>
                     <Avatar src={row.memberProfileImage} name={row.memberName}
                         size="sm" variant="neutral" />
-                    <span className="font-medium text-gray-800 dark:text-gray-200 text-sm">{row.memberName}</span>
+                    <span className={`font-medium text-sm ${isReplaced(row) ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-800 dark:text-gray-200'}`}>{row.memberName}</span>
                 </div>
             )
         },
         {
             key: 'transactionDate', label: 'Date', sortable: true,
-            render: (row) => <span className="text-gray-500 dark:text-gray-400 text-sm">{formatDate(row.transactionDate)}</span>
+            render: (row) => <span className={`text-sm ${isReplaced(row) ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-500 dark:text-gray-400'}`}>{formatDate(row.transactionDate)}</span>
         },
         {
             key: 'plan', label: 'Plan', sortable: true,
-            render: (row) => <span className="text-sm text-gray-600 dark:text-gray-300">{row.plan || '-'}</span>
+            render: (row) => <span className={`text-sm ${isReplaced(row) ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-600 dark:text-gray-300'}`}>{row.plan || '-'}</span>
         },
         {
             key: 'amount', label: 'Amount', sortable: true,
-            render: (row) => <span className="font-bold text-gray-900 dark:text-white text-sm">{formatCurrency(row.amount)}</span>
+            render: (row) => <span className={`font-bold text-sm ${isReplaced(row) ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-900 dark:text-white'}`}>{formatCurrency(row.amount)}</span>
         },
         {
             key: 'paymentMethod', label: 'Method',
-            render: (row) => methodBadge(row.paymentMethod)
+            render: (row) => <div className={isReplaced(row) ? 'opacity-50' : ''}>{methodBadge(row.paymentMethod)}</div>
         },
         {
             key: 'paymentStatus', label: 'Status',
@@ -181,7 +189,7 @@ const TransactionsPage = () => {
 
     const renderActions = (row) => (
         <div className="flex items-center gap-2">
-            {row.paymentStatus !== 'Paid' && row.paymentStatus !== 'Refunded' && (
+            {row.paymentStatus !== 'Paid' && row.paymentStatus !== 'Refunded' && row.paymentStatus !== 'Superseded' && (
                 <button
                     onClick={() => openPayModal(row)}
                     className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition-colors"
@@ -199,25 +207,25 @@ const TransactionsPage = () => {
     );
 
     const renderMobileCard = (row) => (
-        <>
+        <div className={isReplaced(row) ? 'opacity-65' : ''}>
             <div className="flex justify-between items-start mb-2">
                 <div className="flex items-center gap-2.5">
                     <Avatar src={row.memberProfileImage} name={row.memberName}
                         size="md" variant="neutral" />
                     <div>
-                        <p className="font-semibold text-gray-900 dark:text-white text-sm">{row.memberName}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{formatDate(row.transactionDate)} · {row.plan}</p>
+                        <p className={`font-semibold text-sm ${isReplaced(row) ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-900 dark:text-white'}`}>{row.memberName}</p>
+                        <p className={`text-xs ${isReplaced(row) ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-500 dark:text-gray-400'}`}>{formatDate(row.transactionDate)} · {row.plan}</p>
                     </div>
                 </div>
                 {statusBadge(row.paymentStatus)}
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-zinc-800">
                 <div className="flex items-center gap-2">
-                    <span className="font-bold text-gray-900 dark:text-white">{formatCurrency(row.amount)}</span>
+                    <span className={`font-bold ${isReplaced(row) ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-900 dark:text-white'}`}>{formatCurrency(row.amount)}</span>
                     {methodBadge(row.paymentMethod)}
                 </div>
                 <div className="flex items-center gap-3">
-                    {row.paymentStatus !== 'Paid' && row.paymentStatus !== 'Refunded' && (
+                    {row.paymentStatus !== 'Paid' && row.paymentStatus !== 'Refunded' && row.paymentStatus !== 'Superseded' && (
                         <button
                             onClick={() => openPayModal(row)}
                             className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition-colors"
@@ -233,7 +241,7 @@ const TransactionsPage = () => {
                     </button>
                 </div>
             </div>
-        </>
+        </div>
     );
 
     // ── Pill button used inside mobile sheet ──────────────────────────────────

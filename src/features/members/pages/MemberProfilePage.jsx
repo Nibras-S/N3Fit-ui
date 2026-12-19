@@ -272,17 +272,20 @@ function MemberProfile() {
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-100 dark:divide-zinc-800">
-                                            {transactions.map((txn) => (
-                                                <tr key={txn._id} className="hover:bg-gray-50/50 dark:hover:bg-zinc-800/50 group">
-                                                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
+                                            {transactions.map((txn) => {
+                                                const isSuperseded = txn.paymentStatus === 'Superseded';
+                                                return (
+                                                <tr key={txn._id} className={`hover:bg-gray-50/50 dark:hover:bg-zinc-800/50 group ${isSuperseded ? 'opacity-60 bg-red-50/20 dark:bg-red-950/10' : ''}`}>
+                                                    <td className={`px-6 py-4 text-sm ${isSuperseded ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-600 dark:text-gray-300'}`}>
                                                         {new Date(txn.transactionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                                                     </td>
-                                                    <td className="px-6 py-4 text-sm text-gray-900 dark:text-white font-medium">{txn.plan}</td>
-                                                    <td className="px-6 py-4 text-sm font-bold text-gray-800 dark:text-gray-200">₹{txn.amount}</td>
+                                                    <td className={`px-6 py-4 text-sm font-medium ${isSuperseded ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-900 dark:text-white'}`}>{txn.plan}</td>
+                                                    <td className={`px-6 py-4 text-sm font-bold ${isSuperseded ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-800 dark:text-gray-200'}`}>₹{txn.amount}</td>
                                                     <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{txn.paymentMethod}</td>
                                                     <td className="px-6 py-4">
                                                         <span className={`text-xs px-2 py-1 rounded-full font-medium ${txn.paymentStatus === 'Paid' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
-                                                            txn.paymentStatus === 'Pending' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700/50 dark:text-zinc-500'
+                                                            txn.paymentStatus === 'Pending' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' :
+                                                            isSuperseded ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700/50 dark:text-zinc-500'
                                                             }`}>
                                                             {txn.paymentStatus}
                                                         </span>
@@ -307,7 +310,8 @@ function MemberProfile() {
                                                         </div>
                                                     </td>
                                                 </tr>
-                                            ))}
+                                                );
+                                            })}
                                         </tbody>
                                     </table>
 

@@ -182,18 +182,20 @@ const Dashboard = () => {
                         </div>
                     ) : (
                         <div className="divide-y divide-gray-50 dark:divide-zinc-800/50">
-                            {recentTransactions.map((txn) => (
+                            {recentTransactions.map((txn) => {
+                                const isSuperseded = txn.paymentStatus === 'Superseded';
+                                return (
                                 <div
                                     key={txn._id}
-                                    className="flex items-center justify-between px-6 py-3.5 hover:bg-gray-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+                                    className={`flex items-center justify-between px-6 py-3.5 hover:bg-gray-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer ${isSuperseded ? 'opacity-60' : ''}`}
                                     onClick={() => navigate(`/invoice/${txn._id}`)}
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
                                         <Avatar src={txn.memberProfileImage} name={txn.memberName}
                                             size="sm" variant="neutral" />
                                         <div className="min-w-0">
-                                            <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{txn.memberName}</p>
-                                            <p className="text-xs text-gray-400 dark:text-gray-400">{txn.plan} · {formatDate(txn.transactionDate)}</p>
+                                            <p className={`text-sm font-semibold truncate ${isSuperseded ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-900 dark:text-white'}`}>{txn.memberName}</p>
+                                            <p className={`text-xs ${isSuperseded ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-400 dark:text-gray-400'}`}>{txn.plan} · {formatDate(txn.transactionDate)}</p>
                                         </div>
                                     </div>
                                     {!hidePayments && (
@@ -203,15 +205,18 @@ const Dashboard = () => {
                                                 ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
                                                 : txn.paymentStatus === 'Pending'
                                                     ? 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400'
-                                                    : 'bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400'
+                                                    : isSuperseded
+                                                        ? 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400'
+                                                        : 'bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400'
                                         }`}>
                                             {txn.paymentStatus}
                                         </span>
-                                        <span className="text-sm font-bold text-gray-800 dark:text-white">{formatCurrency(txn.amount)}</span>
+                                        <span className={`text-sm font-bold ${isSuperseded ? 'line-through text-red-600/80 dark:text-red-400/80' : 'text-gray-800 dark:text-white'}`}>{formatCurrency(txn.amount)}</span>
                                     </div>
                                     )}
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </div>
