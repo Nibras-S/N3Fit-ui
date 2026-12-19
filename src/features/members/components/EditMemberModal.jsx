@@ -183,11 +183,14 @@ const EditMemberModal = ({ memberId, onClose, onUpdate }) => {
         e.preventDefault();
         setSubmitting(true);
         try {
+            // EditMemberModal is strictly for profile/data corrections — renewals
+            // go through RenewMembershipModal so editing a Paid member's plan or
+            // amount never creates duplicate renewal transactions.
             const isPendingMember = originalData.paymentStatus === 'Pending';
             const planChanged     = formData.plan   !== originalData.plan;
             const amountChanged   = formData.amount !== originalData.amount;
-            const isRenewal       = !isPendingMember && (planChanged || amountChanged);
-            const includePlanFinancials = isRenewal || isPendingMember;
+            const isRenewal       = false;
+            const includePlanFinancials = isPendingMember || planChanged || amountChanged;
 
             // Build payload — use FormData if a new photo was selected
             let payload;
